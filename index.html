@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ff6a00">
+<title>WIN Comisiones</title>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<style>
+:root{
+ --orange:#ff6a00;--orange2:#ff9800;--yellow:#ffc400;--dark:#0c1016;--dark2:#161c24;
+ --paper:#fff;--line:#e6e8ed;--muted:#687080;--green:#37c94b;--red:#ff445f;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;font-family:Arial,Helvetica,sans-serif}
+body{
+ background:
+ radial-gradient(circle at 12% 12%,rgba(255,106,0,.16),transparent 26%),
+ radial-gradient(circle at 88% 0,rgba(255,196,0,.14),transparent 22%),
+ linear-gradient(135deg,#090c11 0%,#131a23 55%,#07090c 100%);
+ color:#12151a;overflow-x:hidden;
+}
+body:before{
+ content:"";position:fixed;inset:0;pointer-events:none;
+ background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);
+ background-size:30px 30px;
+}
+.wrap{position:relative;z-index:2;width:min(1500px,95%);margin:auto;padding:28px 0 44px}
+.topbar{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;color:white;margin-bottom:20px}
+.title{font-weight:1000;font-style:italic;font-size:clamp(42px,6vw,78px);letter-spacing:-3px;line-height:.9;text-transform:uppercase}
+.title span{color:var(--orange);text-shadow:0 10px 30px rgba(255,106,0,.35)}
+.subtitle{color:#e7e9ee;margin-top:13px;font-size:clamp(14px,1.5vw,18px);font-weight:700}
+.live{background:#0b0f14;border:1px solid rgba(255,126,0,.8);border-radius:14px;color:#fff;font-weight:900;padding:14px 18px;box-shadow:0 0 28px rgba(255,106,0,.2)}
+.layout{display:grid;grid-template-columns:1.72fr .92fr;gap:22px}
+.card{border-radius:28px;box-shadow:0 26px 85px rgba(0,0,0,.32);overflow:hidden}
+.left{background:#fff;padding:24px}
+.right{background:linear-gradient(180deg,#fff,#fff7ef);padding:24px;border:2px solid rgba(255,106,0,.22)}
+.section-head,.summary-head{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.kicker{color:var(--orange);font-size:12px;font-weight:900;letter-spacing:.16em}
+h2{margin:2px 0 0;font-size:clamp(30px,3vw,46px);font-weight:1000;font-style:italic;letter-spacing:-1px}
+.buttons{display:flex;gap:10px;flex-wrap:wrap}
+.btn{border:0;border-radius:14px;padding:13px 17px;font-weight:900;cursor:pointer;transition:.2s transform,.2s box-shadow}
+.btn:hover{transform:translateY(-2px)}
+.orange{color:#fff;background:linear-gradient(135deg,var(--orange),var(--orange2));box-shadow:0 10px 24px rgba(255,106,0,.28)}
+.ghost{background:#fff;border:1px solid var(--line);color:#141820}
+.tablebox{margin-top:18px;overflow:auto}
+table{width:100%;border-collapse:separate;border-spacing:0 9px;min-width:700px}
+th{background:linear-gradient(135deg,#141922,#06080c);color:#fff;padding:13px;text-transform:uppercase;font-size:12px;letter-spacing:.07em}
+th:first-child{border-radius:14px 0 0 14px}th:last-child{border-radius:0 14px 14px 0}
+td{background:#fff;padding:8px 12px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+td:first-child{border-left:1px solid var(--line);border-radius:14px 0 0 14px;color:var(--orange);font-weight:900;text-align:center}
+td:last-child{border-right:1px solid var(--line);border-radius:0 14px 14px 0;text-align:center}
+select,input{width:100%;border:1px solid #d9dde4;border-radius:12px;padding:11px 12px;font-weight:800;color:#12151a;background:#fff;outline:none}
+select:focus,input:focus{border-color:var(--orange);box-shadow:0 0 0 3px rgba(255,106,0,.12)}
+.price{text-align:center;background:#fafbfc}
+.delete{width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,66,93,.18);background:#fff3f5;color:var(--red);font-size:18px;cursor:pointer}
+.left-foot{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:14px}
+.note{color:var(--muted);font-size:13px;font-weight:600}
+.trend{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#fff0e3,#fff);font-size:34px;color:var(--orange);border:1px solid #ffd8bb}
+.metric{display:grid;grid-template-columns:48px 1fr auto;gap:13px;align-items:center;padding:17px 0;border-bottom:1px solid var(--line)}
+.metric-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:14px;background:#fff3e7;border:1px solid #ffdfc3;font-size:24px}
+.metric-label{font-weight:800;color:#404754}.metric-value{font-size:clamp(23px,2.2vw,35px);font-weight:1000;color:var(--orange)}.green{color:var(--green)}
+.total{margin-top:22px;padding:24px 18px;border:2px solid rgba(255,106,0,.55);border-radius:21px;background:linear-gradient(135deg,#fff4e8,#fff);text-align:center}
+.total div{font-weight:900;letter-spacing:.06em}.total strong{display:block;margin-top:8px;font-size:clamp(44px,5vw,74px);letter-spacing:-2px;color:var(--orange)}
+.goal{margin-top:17px;padding:18px;border:1px solid var(--line);border-radius:18px;background:#fff}
+.goal-copy{text-align:center;font-weight:900}.goal-row{display:flex;gap:12px;align-items:center;margin-top:12px}
+.track{height:18px;flex:1;border-radius:999px;background:#eceef2;overflow:hidden}.bar{height:100%;width:0;background:linear-gradient(90deg,var(--orange),var(--yellow));border-radius:999px;transition:.35s width}
+.goal-row b{font-size:20px}
+.projection{margin-top:15px;background:linear-gradient(135deg,#141922,#06080c);color:#fff;border-radius:17px;padding:16px}
+.projection span{color:var(--yellow);font-size:12px;font-weight:900;letter-spacing:.1em}.projection p{margin:7px 0 0;line-height:1.45}
+.mini-cards{margin-top:15px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:#11151b;border-radius:17px;padding:12px;color:#fff}
+.mini-cards div{display:flex;align-items:center;gap:8px}.mini-cards b{font-size:24px}.mini-cards span{font-size:10px;font-weight:900}.mini-cards small{display:block;color:#ffb56f}
+.tip{margin-top:18px;background:linear-gradient(135deg,#07090d,#171c24);color:#fff;border:1px solid rgba(255,106,0,.5);border-radius:19px;padding:17px 20px;display:flex;gap:13px;align-items:center}
+.bulb{font-size:34px}.tip b{color:var(--yellow)}.tip p{margin:4px 0 0;color:#e5e8ee}
+.toast{position:fixed;right:24px;bottom:24px;background:#11151b;color:#fff;padding:14px 18px;border-radius:14px;box-shadow:0 18px 55px rgba(0,0,0,.35);opacity:0;transform:translateY(12px);transition:.3s;z-index:10}
+.toast.show{opacity:1;transform:translateY(0)}
+@media(max-width:980px){.layout{grid-template-columns:1fr}.topbar{align-items:flex-start;flex-direction:column}.live{align-self:flex-start}}
+@media(max-width:650px){.wrap{width:96%;padding-top:18px}.left,.right{padding:16px}.section-head{align-items:flex-start;flex-direction:column}.buttons{width:100%}.buttons .btn{flex:1}.left-foot{align-items:flex-start;flex-direction:column}.left-foot .btn{width:100%}.mini-cards{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="topbar">
+    <div>
+      <div class="title"><span>WIN</span> COMISIONES</div>
+      <div class="subtitle">Registra tus ventas por plan y descubre al instante cuánto ganarás.</div>
+    </div>
+    <div class="live">⚡ CÁLCULO EN TIEMPO REAL</div>
+  </header>
+
+  <section class="layout">
+    <section class="card left">
+      <div class="section-head">
+        <div>
+          <div class="kicker">SIMULADOR COMERCIAL</div>
+          <h2>VENTAS REGISTRADAS</h2>
+        </div>
+        <div class="buttons">
+          <button class="btn orange" id="addTop">＋ AGREGAR VENTA</button>
+          <button class="btn ghost" id="reset">↻ REINICIAR</button>
+<button class="btn ghost" id="exportExcel">📊 EXPORTAR EXCEL</button>
+        </div>
+      </div>
+
+      <div class="tablebox">
+        <table>
+          <thead>
+            <tr><th>#</th><th>PLAN VENDIDO</th><th>PRECIO SIN IGV</th><th>ACCIÓN</th></tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+
+      <div class="left-foot">
+        <div class="note">ⓘ Los precios mostrados son sin IGV.</div>
+        <button class="btn orange" id="addBottom">＋ AGREGAR OTRA VENTA</button>
+      </div>
+    </section>
+
+    <aside class="card right">
+      <div class="summary-head">
+        <div>
+          <div class="kicker">TU AVANCE</div>
+          <h2>TU RESUMEN</h2>
+        </div>
+        <div class="trend">↗</div>
+      </div>
+
+      <div class="metric">
+        <div class="metric-icon">🛒</div>
+        <div class="metric-label">Cantidad de ventas</div>
+        <div class="metric-value" id="count">0</div>
+      </div>
+
+      <div class="metric">
+        <div class="metric-icon">💼</div>
+        <div class="metric-label">Cargo fijo</div>
+        <div class="metric-value" id="fixedCharge">S/ 0.00</div>
+      </div>
+
+      <div class="metric">
+        <div class="metric-icon">🏅</div>
+        <div class="metric-label">Comisión aplicada</div>
+        <div class="metric-value green" id="rate">0%</div>
+      </div>
+
+      <div class="total">
+        <div>TOTAL ESTIMADO A COBRAR</div>
+        <strong id="total">S/ 0.00</strong>
+      </div>
+
+      <div class="goal">
+        <div class="goal-copy" id="goalText">Registra ventas para comenzar</div>
+        <div class="goal-row">
+          <div class="track"><div class="bar" id="bar"></div></div>
+          <b id="goalRate">0%</b>
+        </div>
+      </div>
+
+      <div class="projection">
+        <span>PROYECCIÓN RÁPIDA</span>
+        <p id="projection">Añade ventas para ver cuánto podrías ganar en el siguiente nivel.</p>
+      </div>
+
+      <div class="mini-cards">
+        <div><b>🚀</b><span>VENDE MÁS<small>GANA MÁS</small></span></div>
+        <div><b>🏆</b><span>TÚ PUEDES<small>LLEGAR LEJOS</small></span></div>
+        <div><b>⚡</b><span>WIN<small>A TU LADO</small></span></div>
+      </div>
+    </aside>
+  </section>
+
+  <footer class="tip">
+    <div class="bulb">💡</div>
+    <div><b>TIP PRO</b><p>Entre más ventas hagas, mayor será tu porcentaje de comisión. ¡Tú decides hasta dónde llegar!</p></div>
+  </footer>
+</main>
+
+<div class="toast" id="toast">¡Nuevo nivel alcanzado!</div>
+<script>
+const plans=[
+["INTERNET 400 MBPS",64.78],["INTERNET 450 MBPS",64.78],["INTERNET 550 MBPS",72.98],
+["INTERNET 750 MBPS PROVINCIA",81.18],["INTERNET 750 MBPS LIMA",89.38],
+["INTERNET 750 MBPS + WINTV PREMIUM LIMA",90.12],["INTERNET 850 LIMA",97.58],
+["INTERNET 850 + WINTV PREMIUM LIMA",98.32],["INTERNET 1000 MBPS PROVINCIA",105.78],
+["INTERNET 1000 MBPS LIMA",113.98],["INTERNET 550 + WINTV PREMIUM",73.72],
+["INTERNET 750 + WINTV PREMIUM",81.92],["INTERNET 1000 + WINTV PREMIUM L1MAX PROVINCIA",106.52],
+["INTERNET 1000 + WINTV PREMIUM L1MAX LIMA",122.92],["INTERNET 1000 + WINTV PREMIUM LIMA",114.72],
+["INTERNET 850 + DGO HOGAR LIMA",114.72],["INTERNET 1000 + DGO HOGAR PROVINCIA",106.52]
+];
+const scale={1:10,2:10,3:10,4:10,5:10,6:10,7:10,8:10,9:20,10:20,11:30,12:30,13:50,14:50,15:70,16:70,17:80,18:80,19:90,20:90,21:100,22:100,23:100,24:110,25:110,26:120,27:120,28:125};
+const levels=[[1,10],[9,20],[11,30],[13,50],[15,70],[17,80],[19,90],[21,100],[24,110],[26,120],[28,125]];
+const rows=document.getElementById("rows");let lastRate=0;
+const money=n=>new Intl.NumberFormat("es-PE",{style:"currency",currency:"PEN"}).format(n);
+function options(){return '<option value="">Seleccione un plan...</option>'+plans.map((p,i)=>`<option value="${i}">${p[0]}</option>`).join("")}
+function add(){
+ const tr=document.createElement("tr");
+ tr.innerHTML=`<td></td><td><select>${options()}</select></td><td><input class="price" readonly placeholder="S/ 0.00"></td><td><button class="delete">🗑</button></td>`;
+ rows.appendChild(tr);
+ const s=tr.querySelector("select"),i=tr.querySelector("input");
+ s.onchange=()=>{i.value=s.value===""?"":money(plans[+s.value][1]);calc()};
+ tr.querySelector(".delete").onclick=()=>{tr.remove();if(!rows.children.length)add();renum();calc()};
+ renum();calc();
+}
+function renum(){[...rows.children].forEach((r,i)=>r.children[0].textContent=i+1)}
+function rate(q){return q<=0?0:(scale[q]??125)}
+function current(q){return [...levels].reverse().find(x=>x[0]<=q)||[0,0]}
+function next(q){return levels.find(x=>x[0]>q)||null}
+function toast(t){const x=document.getElementById("toast");x.textContent=t;x.classList.add("show");setTimeout(()=>x.classList.remove("show"),1600)}
+function calc(){
+ const vals=[...rows.querySelectorAll("select")].filter(s=>s.value!=="").map(s=>plans[+s.value][1]);
+ const q=vals.length;
+ const fixedCharge=vals.reduce((a,b)=>a+b,0);
+ const average=q?fixedCharge/q:0;
+ const r=rate(q);
+ const commissionAmount=fixedCharge*r/100;
+ const totalPay=commissionAmount;
+
+ document.getElementById("count").textContent=q;
+ document.getElementById("fixedCharge").textContent=money(fixedCharge);
+ document.getElementById("rate").textContent=r+"%";
+  document.getElementById("total").textContent=money(totalPay);
+
+ const n=next(q),bar=document.getElementById("bar"),gt=document.getElementById("goalText"),gr=document.getElementById("goalRate"),p=document.getElementById("projection");
+ if(!q){
+   bar.style.width="0%";
+   gt.textContent="Registra ventas para comenzar";
+   gr.textContent="0%";
+   p.textContent="El cargo fijo será la suma de los precios sin IGV y la comisión se calculará según el rango alcanzado.";
+ } else if(n){
+   const c=current(q),faltan=n[0]-q,prog=((q-c[0])/(n[0]-c[0]))*100;
+   bar.style.width=Math.max(8,Math.min(100,prog))+"%";
+   gt.textContent=`Te faltan ${faltan} venta${faltan===1?"":"s"} para llegar al ${n[1]}%`;
+   gr.textContent=n[1]+"%";
+   const ref=average||plans[0][1];
+   const projectedFixed=fixedCharge+(ref*faltan);
+   const projectedCommission=projectedFixed*n[1]/100;
+   const projectedTotal=projectedFixed+projectedCommission;
+   p.textContent=`Con ${faltan} venta${faltan===1?"":"s"} adicional${faltan===1?"":"es"} del ticket promedio, tu total podría aumentar aproximadamente ${money(projectedTotal-totalPay)}.`;
+ } else {
+   bar.style.width="100%";
+   gt.textContent="Máximo nivel alcanzado";
+   gr.textContent=r+"%";
+   p.textContent="Ya alcanzaste el rango máximo de comisión. ¡Excelente trabajo!";
+ }
+ if(r>lastRate&&lastRate!==0)toast(`¡Subiste al nivel de ${r}%!`);
+ lastRate=r;
+}
+
+function exportExcel(){
+  const selected=[...rows.querySelectorAll("select")]
+    .filter(s=>s.value!=="")
+    .map((s,idx)=>({
+      n:idx+1,
+      plan:plans[+s.value][0],
+      price:plans[+s.value][1]
+    }));
+
+  if(!selected.length){
+    toast("Agrega al menos una venta para exportar.");
+    return;
+  }
+
+  const q=selected.length;
+  const fixedCharge=selected.reduce((a,b)=>a+b.price,0);
+  const r=rate(q);
+  const commissionAmount=fixedCharge*r/100;
+  const totalPay=commissionAmount;
+  const currentLevel=current(q);
+  const nextLevel=next(q);
+
+  const wb=XLSX.utils.book_new();
+
+  // Hoja principal: detalle de las ventas y cálculo.
+  const detail=[
+    ["WIN COMISIONES - DETALLE DE CÁLCULO"],
+    ["Fecha y hora", new Date().toLocaleString("es-PE")],
+    [],
+    ["DETALLE DE VENTAS"],
+    ["N°","PLAN VENDIDO","PRECIO SIN IGV","% COMISIÓN APLICADA","COMISIÓN POR PLAN"],
+    ...selected.map(v=>[
+      v.n,
+      v.plan,
+      v.price,
+      r/100,
+      v.price*r/100
+    ]),
+    [],
+    ["RESUMEN"],
+    ["Cantidad de ventas", q],
+    ["Cargo fijo total", fixedCharge],
+    ["Porcentaje de comisión utilizado", r/100],
+    ["Comisión total a cobrar", commissionAmount],
+    ["TOTAL ESTIMADO A COBRAR", totalPay],
+    [],
+    ["NIVEL ACTUAL"],
+    ["Ventas alcanzadas", currentLevel[0]],
+    ["Porcentaje del nivel actual", currentLevel[1]/100],
+    ["SIGUIENTE NIVEL", nextLevel ? nextLevel[0] : "Máximo alcanzado"],
+    ["Porcentaje siguiente nivel", nextLevel ? nextLevel[1]/100 : r/100]
+  ];
+
+  const ws=XLSX.utils.aoa_to_sheet(detail);
+
+  ws["!merges"]=[
+    {s:{r:0,c:0},e:{r:0,c:4}},
+    {s:{r:3,c:0},e:{r:3,c:4}},
+    {s:{r:6+q,c:0},e:{r:6+q,c:4}},
+    {s:{r:13+q,c:0},e:{r:13+q,c:4}}
+  ];
+
+  ws["!cols"]=[
+    {wch:9},{wch:48},{wch:18},{wch:24},{wch:22}
+  ];
+
+  // Formatos numéricos.
+  for(let row=5; row<5+q; row++){
+    ws[XLSX.utils.encode_cell({r:row-1,c:2})].z='"S/" #,##0.00';
+    ws[XLSX.utils.encode_cell({r:row-1,c:3})].z='0%';
+    ws[XLSX.utils.encode_cell({r:row-1,c:4})].z='"S/" #,##0.00';
+  }
+
+  // Filas de resumen: cargo fijo, comisión y total en moneda; porcentaje como %.
+  const summaryRows=[8+q,10+q,11+q];
+  summaryRows.forEach(r0=>{
+    const cell=ws[XLSX.utils.encode_cell({r:r0,c:1})];
+    if(cell) cell.z='"S/" #,##0.00';
+  });
+  ws[XLSX.utils.encode_cell({r:9+q,c:1})].z='0%';
+  ws[XLSX.utils.encode_cell({r:15+q,c:1})].z='0%';
+  ws[XLSX.utils.encode_cell({r:17+q,c:1})].z='0%';
+
+  // Hoja adicional: escala completa de comisiones utilizada.
+  const levelsSheet=[
+    ["ESCALA DE COMISIONES UTILIZADA"],
+    ["VENTAS DESDE","PORCENTAJE"],
+    ...levels.map(x=>[x[0],x[1]/100])
+  ];
+  const wsLevels=XLSX.utils.aoa_to_sheet(levelsSheet);
+  wsLevels["!cols"]=[{wch:18},{wch:18}];
+  for(let i=2;i<levelsSheet.length;i++){
+    wsLevels[XLSX.utils.encode_cell({r:i,c:1})].z='0%';
+  }
+
+  XLSX.utils.book_append_sheet(wb,ws,"Detalle");
+  XLSX.utils.book_append_sheet(wb,wsLevels,"Escala de comisiones");
+
+  const stamp=new Date().toISOString().slice(0,10);
+  XLSX.writeFile(wb,`WIN_Comisiones_${stamp}.xlsx`);
+}
+
+document.getElementById("exportExcel").onclick=exportExcel;
+
+document.getElementById("addTop").onclick=add;
+document.getElementById("addBottom").onclick=add;
+document.getElementById("reset").onclick=()=>{if(confirm("¿Deseas borrar todas las ventas?")){rows.innerHTML="";lastRate=0;add()}};
+for(let i=0;i<3;i++)add();
+</script>
+</body>
+</html>
