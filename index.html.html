@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#ff6a00">
 <title>WIN Comisiones</title>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <style>
 :root{
  --orange:#ff6a00;--orange2:#ff9800;--yellow:#ffc400;--dark:#0c1016;--dark2:#161c24;
@@ -97,6 +98,7 @@ select:focus,input:focus{border-color:var(--orange);box-shadow:0 0 0 3px rgba(25
         <div class="buttons">
           <button class="btn orange" id="addTop">＋ AGREGAR VENTA</button>
           <button class="btn ghost" id="reset">↻ REINICIAR</button>
+<button class="btn ghost" id="exportExcel">📊 EXPORTAR EXCEL</button>
         </div>
       </div>
 
@@ -244,6 +246,111 @@ function calc(){
  if(r>lastRate&&lastRate!==0)toast(`¡Subiste al nivel de ${r}%!`);
  lastRate=r;
 }
+
+function exportExcel(){
+  const selected=[...rows.querySelectorAll("select")]
+    .filter(s=>s.value!=="")
+    .map((s,idx)=>({
+      n:idx+1,
+      plan:plans[+s.value][0],
+      price:plans[+s.value][1]
+    }));
+
+  if(!selected.length){
+    toast("Agrega al menos una venta para exportar.");
+    return;
+  }
+
+  const q=selected.length;
+  const fixedCharge=selected.reduce((a,b)=>a+b.price,0);
+  const r=rate(q);
+  const commissionAmount=fixedCharge*r/100;
+  const totalPay=commissionAmount;
+  const currentLevel=current(q);
+  const nextLevel=next(q);
+
+  const wb=XLSX.utils.book_new();
+
+  // Hoja principal: detalle de las ventas y cálculo.
+  const detail=[
+    ["WIN COMISIONES - DETALLE DE CÁLCULO"],
+    ["Fecha y hora", new Date().toLocaleString("es-PE")],
+    [],
+    ["DETALLE DE VENTAS"],
+    ["N°","PLAN VENDIDO","PRECIO SIN IGV","% COMISIÓN APLICADA","COMISIÓN POR PLAN"],
+    ...selected.map(v=>[
+      v.n,
+      v.plan,
+      v.price,
+      r/100,
+      v.price*r/100
+    ]),
+    [],
+    ["RESUMEN"],
+    ["Cantidad de ventas", q],
+    ["Cargo fijo total", fixedCharge],
+    ["Porcentaje de comisión utilizado", r/100],
+    ["Comisión total a cobrar", commissionAmount],
+    ["TOTAL ESTIMADO A COBRAR", totalPay],
+    [],
+    ["NIVEL ACTUAL"],
+    ["Ventas alcanzadas", currentLevel[0]],
+    ["Porcentaje del nivel actual", currentLevel[1]/100],
+    ["SIGUIENTE NIVEL", nextLevel ? nextLevel[0] : "Máximo alcanzado"],
+    ["Porcentaje siguiente nivel", nextLevel ? nextLevel[1]/100 : r/100]
+  ];
+
+  const ws=XLSX.utils.aoa_to_sheet(detail);
+
+  ws["!merges"]=[
+    {s:{r:0,c:0},e:{r:0,c:4}},
+    {s:{r:3,c:0},e:{r:3,c:4}},
+    {s:{r:6+q,c:0},e:{r:6+q,c:4}},
+    {s:{r:13+q,c:0},e:{r:13+q,c:4}}
+  ];
+
+  ws["!cols"]=[
+    {wch:9},{wch:48},{wch:18},{wch:24},{wch:22}
+  ];
+
+  // Formatos numéricos.
+  for(let row=5; row<5+q; row++){
+    ws[XLSX.utils.encode_cell({r:row-1,c:2})].z='"S/" #,##0.00';
+    ws[XLSX.utils.encode_cell({r:row-1,c:3})].z='0%';
+    ws[XLSX.utils.encode_cell({r:row-1,c:4})].z='"S/" #,##0.00';
+  }
+
+  // Filas de resumen: cargo fijo, comisión y total en moneda; porcentaje como %.
+  const summaryRows=[8+q,10+q,11+q];
+  summaryRows.forEach(r0=>{
+    const cell=ws[XLSX.utils.encode_cell({r:r0,c:1})];
+    if(cell) cell.z='"S/" #,##0.00';
+  });
+  ws[XLSX.utils.encode_cell({r:9+q,c:1})].z='0%';
+  ws[XLSX.utils.encode_cell({r:15+q,c:1})].z='0%';
+  ws[XLSX.utils.encode_cell({r:17+q,c:1})].z='0%';
+
+  // Hoja adicional: escala completa de comisiones utilizada.
+  const levelsSheet=[
+    ["ESCALA DE COMISIONES UTILIZADA"],
+    ["VENTAS DESDE","PORCENTAJE"],
+    ...levels.map(x=>[x[0],x[1]/100])
+  ];
+  const wsLevels=XLSX.utils.aoa_to_sheet(levelsSheet);
+  wsLevels["!cols"]=[{wch:18},{wch:18}];
+  for(let i=2;i<levelsSheet.length;i++){
+    wsLevels[XLSX.utils.encode_cell({r:i,c:1})].z='0%';
+  }
+
+  XLSX.utils.book_append_sheet(wb,ws,"Detalle");
+  XLSX.utils.book_append_sheet(wb,wsLevels,"Escala de comisiones");
+
+  const stamp=new Date().toISOString().slice(0,10);
+  XLSX.writeFile(wb,`WIN_Comisiones_${stamp}.xlsx`);
+}
+
+document.getElementById("exportExcel").onclick=exportExcel;
+
 document.getElementById("addTop").onclick=add;
 document.getElementById("addBottom").onclick=add;
 document.getElementById("reset").onclick=()=>{if(confirm("¿Deseas borrar todas las ventas?")){rows.innerHTML="";lastRate=0;add()}};
