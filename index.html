@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#ff6a00">
-<title>WIN Comisiones</title>
+<title>WIN Comisiones | Catálogo Lima y Provincia v4</title>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <style>
 :root{
@@ -53,6 +53,7 @@ td:last-child{border-right:1px solid var(--line);border-radius:0 14px 14px 0;tex
 select,input{width:100%;border:1px solid #d9dde4;border-radius:12px;padding:11px 12px;font-weight:800;color:#12151a;background:#fff;outline:none}
 select:focus,input:focus{border-color:var(--orange);box-shadow:0 0 0 3px rgba(255,106,0,.12)}
 .price{text-align:center;background:#fafbfc}
+.plan-table{min-width:1050px}.price-field{background:#f8fafc;text-align:center;font-variant-numeric:tabular-nums}.zone-cell{width:110px;text-align:center}.zone-badge{display:inline-flex;align-items:center;justify-content:center;min-width:86px;padding:7px 10px;border-radius:999px;font-size:11px;font-weight:1000;letter-spacing:.045em}.zone-lima{color:#075eac;background:#e8f3ff;border:1px solid #b8d9ff}.zone-provincia{color:#8c3900;background:#fff0df;border:1px solid #ffd0a4}.zone-legend{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px;color:#596273;font-size:12px;font-weight:700}.zone-legend-item{display:flex;align-items:center;gap:7px}.zone-badge-small{min-width:76px;padding:5px 8px;font-size:10px}
 .delete{width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,66,93,.18);background:#fff3f5;color:var(--red);font-size:18px;cursor:pointer}
 .left-foot{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:14px}
 .note{color:var(--muted);font-size:13px;font-weight:600}
@@ -83,9 +84,9 @@ select:focus,input:focus{border-color:var(--orange);box-shadow:0 0 0 3px rgba(25
   <header class="topbar">
     <div>
       <div class="title"><span>WIN</span> COMISIONES</div>
-      <div class="subtitle">Registra tus ventas por plan y descubre al instante cuánto ganarás.</div>
+      <div class="subtitle">Elige el plan correcto por zona y calcula tu comisión en tiempo real.</div>
     </div>
-    <div class="live">⚡ CÁLCULO EN TIEMPO REAL</div>
+    <div class="live">⚡ 17 PLANES · LIMA Y PROVINCIA</div>
   </header>
 
   <section class="layout">
@@ -105,14 +106,15 @@ select:focus,input:focus{border-color:var(--orange);box-shadow:0 0 0 3px rgba(25
       <div class="tablebox">
         <table>
           <thead>
-            <tr><th>#</th><th>PLAN VENDIDO</th><th>PRECIO SIN IGV</th><th>ACCIÓN</th></tr>
+            <tr><th>#</th><th>ZONA</th><th>PLAN VENDIDO</th><th>PRECIO COMERCIAL</th><th>BASE PARA COMISIÓN</th><th>ACCIÓN</th></tr>
           </thead>
           <tbody id="rows"></tbody>
         </table>
       </div>
+      <div class="zone-legend"><span class="zone-legend-item"><span class="zone-badge zone-lima zone-badge-small">LIMA</span> Planes de Lima</span><span class="zone-legend-item"><span class="zone-badge zone-provincia zone-badge-small">PROVINCIA</span> Planes de Provincia</span></div>
 
       <div class="left-foot">
-        <div class="note">ⓘ Los precios mostrados son sin IGV.</div>
+        <div class="note">ⓘ Se muestra el precio comercial y la base utilizada para calcular la comisión.</div>
         <button class="btn orange" id="addBottom">＋ AGREGAR OTRA VENTA</button>
       </div>
     </section>
@@ -134,7 +136,7 @@ select:focus,input:focus{border-color:var(--orange);box-shadow:0 0 0 3px rgba(25
 
       <div class="metric">
         <div class="metric-icon">💼</div>
-        <div class="metric-label">Cargo fijo</div>
+        <div class="metric-label">Base comisionable</div>
         <div class="metric-value" id="fixedCharge">S/ 0.00</div>
       </div>
 
@@ -179,26 +181,46 @@ select:focus,input:focus{border-color:var(--orange);box-shadow:0 0 0 3px rgba(25
 <div class="toast" id="toast">¡Nuevo nivel alcanzado!</div>
 <script>
 const plans=[
-["INTERNET 400 MBPS",64.78],["INTERNET 450 MBPS",64.78],["INTERNET 550 MBPS",72.98],
-["INTERNET 750 MBPS PROVINCIA",81.18],["INTERNET 750 MBPS LIMA",89.38],
-["INTERNET 750 MBPS + WINTV PREMIUM LIMA",90.12],["INTERNET 850 LIMA",97.58],
-["INTERNET 850 + WINTV PREMIUM LIMA",98.32],["INTERNET 1000 MBPS PROVINCIA",105.78],
-["INTERNET 1000 MBPS LIMA",113.98],["INTERNET 550 + WINTV PREMIUM",73.72],
-["INTERNET 750 + WINTV PREMIUM",81.92],["INTERNET 1000 + WINTV PREMIUM L1MAX PROVINCIA",106.52],
-["INTERNET 1000 + WINTV PREMIUM L1MAX LIMA",122.92],["INTERNET 1000 + WINTV PREMIUM LIMA",114.72],
-["INTERNET 850 + DGO HOGAR LIMA",114.72],["INTERNET 1000 + DGO HOGAR PROVINCIA",106.52]
+ {zone:"LIMA",name:"INTERNET 400 MBPS",commercial:79.00,base:64.78},
+ {zone:"LIMA",name:"INTERNET 450 MBPS",commercial:89.00,base:72.98},
+ {zone:"LIMA",name:"INTERNET 750 MBPS",commercial:109.00,base:89.38},
+ {zone:"LIMA",name:"INTERNET 850 MBPS",commercial:119.00,base:97.58},
+ {zone:"LIMA",name:"INTERNET 1000 MBPS",commercial:139.00,base:113.98},
+ {zone:"LIMA",name:"INTERNET 750 MBPS + WIN TV PREMIUM",commercial:109.90,base:90.12},
+ {zone:"LIMA",name:"INTERNET 850 MBPS + WIN TV PREMIUM",commercial:119.90,base:98.32},
+ {zone:"LIMA",name:"INTERNET 850 MBPS + DGO HOGAR",commercial:139.90,base:114.72},
+ {zone:"LIMA",name:"INTERNET 1000 MBPS + WIN TV PREMIUM L1MAX",commercial:139.90,base:114.72},
+ {zone:"PROVINCIA",name:"INTERNET 450 MBPS",commercial:79.00,base:64.78},
+ {zone:"PROVINCIA",name:"INTERNET 550 MBPS",commercial:89.00,base:72.98},
+ {zone:"PROVINCIA",name:"INTERNET 750 MBPS",commercial:99.00,base:81.18},
+ {zone:"PROVINCIA",name:"INTERNET 1000 MBPS",commercial:129.00,base:105.78},
+ {zone:"PROVINCIA",name:"INTERNET 550 MBPS + WIN TV PREMIUM",commercial:89.90,base:73.72},
+ {zone:"PROVINCIA",name:"INTERNET 750 MBPS + WIN TV PREMIUM",commercial:99.90,base:81.92},
+ {zone:"PROVINCIA",name:"INTERNET 1000 MBPS + WIN TV PREMIUM L1MAX",commercial:129.90,base:106.52},
+ {zone:"PROVINCIA",name:"INTERNET 1000 MBPS + DGO HOGAR",commercial:129.90,base:106.52}
 ];
 const scale={1:10,2:10,3:10,4:10,5:10,6:10,7:10,8:10,9:20,10:20,11:30,12:30,13:50,14:50,15:70,16:70,17:80,18:80,19:90,20:90,21:100,22:100,23:100,24:110,25:110,26:120,27:120,28:125};
 const levels=[[1,10],[9,20],[11,30],[13,50],[15,70],[17,80],[19,90],[21,100],[24,110],[26,120],[28,125]];
 const rows=document.getElementById("rows");let lastRate=0;
 const money=n=>new Intl.NumberFormat("es-PE",{style:"currency",currency:"PEN"}).format(n);
-function options(){return '<option value="">Seleccione un plan...</option>'+plans.map((p,i)=>`<option value="${i}">${p[0]}</option>`).join("")}
+function options(){
+ const make=(zone,label)=>`<optgroup label="${label}">`+plans.map((p,i)=>p.zone===zone?`<option value="${i}">${p.name} — ${money(p.commercial)} precio comercial</option>`:'').join("")+`</optgroup>`;
+ return '<option value="">Seleccione un plan...</option>'+make('LIMA','━━ LIMA · PLANES DE LIMA ━━')+make('PROVINCIA','━━ PROVINCIA · PLANES DE PROVINCIA ━━');
+}
 function add(){
  const tr=document.createElement("tr");
- tr.innerHTML=`<td></td><td><select>${options()}</select></td><td><input class="price" readonly placeholder="S/ 0.00"></td><td><button class="delete">🗑</button></td>`;
+ tr.innerHTML=`<td></td><td class="zone-cell"><span class="zone-badge">—</span></td><td><select>${options()}</select></td><td><input class="price-field commercial" readonly placeholder="S/ 0.00"></td><td><input class="price-field base-price" readonly placeholder="S/ 0.00"></td><td><button class="delete" title="Eliminar venta">🗑</button></td>`;
  rows.appendChild(tr);
- const s=tr.querySelector("select"),i=tr.querySelector("input");
- s.onchange=()=>{i.value=s.value===""?"":money(plans[+s.value][1]);calc()};
+ const s=tr.querySelector("select"),commercial=tr.querySelector(".commercial"),base=tr.querySelector(".base-price"),zone=tr.querySelector(".zone-badge");
+ s.onchange=()=>{
+   if(s.value===""){
+     commercial.value=base.value="";zone.textContent="—";zone.className="zone-badge";
+   }else{
+     const p=plans[+s.value];commercial.value=money(p.commercial);base.value=money(p.base);
+     zone.textContent=p.zone;zone.className='zone-badge '+(p.zone==='LIMA'?'zone-lima':'zone-provincia');
+   }
+   calc();
+ };
  tr.querySelector(".delete").onclick=()=>{tr.remove();if(!rows.children.length)add();renum();calc()};
  renum();calc();
 }
@@ -208,7 +230,7 @@ function current(q){return [...levels].reverse().find(x=>x[0]<=q)||[0,0]}
 function next(q){return levels.find(x=>x[0]>q)||null}
 function toast(t){const x=document.getElementById("toast");x.textContent=t;x.classList.add("show");setTimeout(()=>x.classList.remove("show"),1600)}
 function calc(){
- const vals=[...rows.querySelectorAll("select")].filter(s=>s.value!=="").map(s=>plans[+s.value][1]);
+ const vals=[...rows.querySelectorAll("select")].filter(s=>s.value!=="").map(s=>plans[+s.value].base);
  const q=vals.length;
  const fixedCharge=vals.reduce((a,b)=>a+b,0);
  const average=q?fixedCharge/q:0;
@@ -226,13 +248,13 @@ function calc(){
    bar.style.width="0%";
    gt.textContent="Registra ventas para comenzar";
    gr.textContent="0%";
-   p.textContent="El cargo fijo será la suma de los precios sin IGV y la comisión se calculará según el rango alcanzado.";
+   p.textContent="La base comisionable suma los importes base de los planes seleccionados.";
  } else if(n){
    const c=current(q),faltan=n[0]-q,prog=((q-c[0])/(n[0]-c[0]))*100;
    bar.style.width=Math.max(8,Math.min(100,prog))+"%";
    gt.textContent=`Te faltan ${faltan} venta${faltan===1?"":"s"} para llegar al ${n[1]}%`;
    gr.textContent=n[1]+"%";
-   const ref=average||plans[0][1];
+   const ref=average||plans[0].base;
    const projectedFixed=fixedCharge+(ref*faltan);
    const projectedCommission=projectedFixed*n[1]/100;
    const projectedTotal=projectedFixed+projectedCommission;
@@ -248,107 +270,66 @@ function calc(){
 }
 
 function exportExcel(){
-  const selected=[...rows.querySelectorAll("select")]
-    .filter(s=>s.value!=="")
-    .map((s,idx)=>({
-      n:idx+1,
-      plan:plans[+s.value][0],
-      price:plans[+s.value][1]
-    }));
-
-  if(!selected.length){
-    toast("Agrega al menos una venta para exportar.");
-    return;
-  }
-
-  const q=selected.length;
-  const fixedCharge=selected.reduce((a,b)=>a+b.price,0);
-  const r=rate(q);
-  const commissionAmount=fixedCharge*r/100;
-  const totalPay=commissionAmount;
-  const currentLevel=current(q);
-  const nextLevel=next(q);
-
-  const wb=XLSX.utils.book_new();
-
-  // Hoja principal: detalle de las ventas y cálculo.
-  const detail=[
-    ["WIN COMISIONES - DETALLE DE CÁLCULO"],
-    ["Fecha y hora", new Date().toLocaleString("es-PE")],
-    [],
-    ["DETALLE DE VENTAS"],
-    ["N°","PLAN VENDIDO","PRECIO SIN IGV","% COMISIÓN APLICADA","COMISIÓN POR PLAN"],
-    ...selected.map(v=>[
-      v.n,
-      v.plan,
-      v.price,
-      r/100,
-      v.price*r/100
-    ]),
-    [],
-    ["RESUMEN"],
-    ["Cantidad de ventas", q],
-    ["Cargo fijo total", fixedCharge],
-    ["Porcentaje de comisión utilizado", r/100],
-    ["Comisión total a cobrar", commissionAmount],
-    ["TOTAL ESTIMADO A COBRAR", totalPay],
-    [],
-    ["NIVEL ACTUAL"],
-    ["Ventas alcanzadas", currentLevel[0]],
-    ["Porcentaje del nivel actual", currentLevel[1]/100],
-    ["SIGUIENTE NIVEL", nextLevel ? nextLevel[0] : "Máximo alcanzado"],
-    ["Porcentaje siguiente nivel", nextLevel ? nextLevel[1]/100 : r/100]
-  ];
-
-  const ws=XLSX.utils.aoa_to_sheet(detail);
-
-  ws["!merges"]=[
-    {s:{r:0,c:0},e:{r:0,c:4}},
-    {s:{r:3,c:0},e:{r:3,c:4}},
-    {s:{r:6+q,c:0},e:{r:6+q,c:4}},
-    {s:{r:13+q,c:0},e:{r:13+q,c:4}}
-  ];
-
-  ws["!cols"]=[
-    {wch:9},{wch:48},{wch:18},{wch:24},{wch:22}
-  ];
-
-  // Formatos numéricos.
-  for(let row=5; row<5+q; row++){
-    ws[XLSX.utils.encode_cell({r:row-1,c:2})].z='"S/" #,##0.00';
-    ws[XLSX.utils.encode_cell({r:row-1,c:3})].z='0%';
-    ws[XLSX.utils.encode_cell({r:row-1,c:4})].z='"S/" #,##0.00';
-  }
-
-  // Filas de resumen: cargo fijo, comisión y total en moneda; porcentaje como %.
-  const summaryRows=[8+q,10+q,11+q];
-  summaryRows.forEach(r0=>{
-    const cell=ws[XLSX.utils.encode_cell({r:r0,c:1})];
-    if(cell) cell.z='"S/" #,##0.00';
-  });
-  ws[XLSX.utils.encode_cell({r:9+q,c:1})].z='0%';
-  ws[XLSX.utils.encode_cell({r:15+q,c:1})].z='0%';
-  ws[XLSX.utils.encode_cell({r:17+q,c:1})].z='0%';
-
-  // Hoja adicional: escala completa de comisiones utilizada.
-  const levelsSheet=[
-    ["ESCALA DE COMISIONES UTILIZADA"],
-    ["VENTAS DESDE","PORCENTAJE"],
-    ...levels.map(x=>[x[0],x[1]/100])
-  ];
-  const wsLevels=XLSX.utils.aoa_to_sheet(levelsSheet);
-  wsLevels["!cols"]=[{wch:18},{wch:18}];
-  for(let i=2;i<levelsSheet.length;i++){
-    wsLevels[XLSX.utils.encode_cell({r:i,c:1})].z='0%';
-  }
-
-  XLSX.utils.book_append_sheet(wb,ws,"Detalle");
-  XLSX.utils.book_append_sheet(wb,wsLevels,"Escala de comisiones");
-
-  const stamp=new Date().toISOString().slice(0,10);
-  XLSX.writeFile(wb,`WIN_Comisiones_${stamp}.xlsx`);
+   const selected=[...rows.querySelectorAll("select")]
+     .filter(s=>s.value!=="")
+     .map((s,idx)=>{
+       const p=plans[+s.value];
+       return {n:idx+1,zone:p.zone,plan:p.name,commercial:p.commercial,base:p.base};
+     });
+   if(!selected.length){toast("Agrega al menos una venta para exportar.");return;}
+   const q=selected.length;
+   const baseTotal=selected.reduce((a,b)=>a+b.base,0);
+   const r=rate(q);
+   const commissionAmount=baseTotal*r/100;
+   const totalPay=commissionAmount;
+   const currentLevel=current(q);
+   const nextLevel=next(q);
+   const wb=XLSX.utils.book_new();
+   const detail=[
+     ["WIN COMISIONES - DETALLE DE CÁLCULO"],
+     ["Fecha y hora", new Date().toLocaleString("es-PE")],
+     [],
+     ["DETALLE DE VENTAS"],
+     ["N°","ZONA","PLAN VENDIDO","PRECIO COMERCIAL","BASE PARA COMISIÓN","% COMISIÓN APLICADA","COMISIÓN POR PLAN"],
+     ...selected.map(v=>[v.n,v.zone,v.plan,v.commercial,v.base,r/100,v.base*r/100]),
+     [],
+     ["RESUMEN"],
+     ["Cantidad de ventas", q],
+     ["Base total para comisión", baseTotal],
+     ["Porcentaje de comisión utilizado", r/100],
+     ["Comisión total a cobrar", commissionAmount],
+     ["TOTAL ESTIMADO A COBRAR", totalPay],
+     [],
+     ["NIVEL ACTUAL"],
+     ["Ventas alcanzadas", currentLevel[0]],
+     ["Porcentaje del nivel actual", currentLevel[1]/100],
+     ["SIGUIENTE NIVEL", nextLevel ? nextLevel[0] : "Máximo alcanzado"],
+     ["Porcentaje siguiente nivel", nextLevel ? nextLevel[1]/100 : r/100]
+   ];
+   const ws=XLSX.utils.aoa_to_sheet(detail);
+   ws["!merges"]=[
+     {s:{r:0,c:0},e:{r:0,c:6}},
+     {s:{r:3,c:0},e:{r:3,c:6}},
+     {s:{r:6+q,c:0},e:{r:6+q,c:7}},
+     {s:{r:13+q,c:0},e:{r:13+q,c:7}}
+   ];
+   ws["!cols"]=[{wch:7},{wch:14},{wch:48},{wch:18},{wch:20},{wch:22},{wch:20}];
+   for(let i=0;i<q;i++){
+     const r0=5+i;
+     [3,4,6].forEach(c=>{const cell=ws[XLSX.utils.encode_cell({r:r0,c})];if(cell)cell.z='"S/" #,##0.00';});
+     const pct=ws[XLSX.utils.encode_cell({r:r0,c:5})];if(pct)pct.z='0%';
+   }
+   [8+q,10+q,11+q].forEach(r0=>{const cell=ws[XLSX.utils.encode_cell({r:r0,c:1})];if(cell)cell.z='"S/" #,##0.00';});
+   const bonusCell=ws[XLSX.utils.encode_cell({r:9+q,c:1})];if(bonusCell)bonusCell.z='0%';
+   const currentPct=ws[XLSX.utils.encode_cell({r:15+q,c:1})];if(currentPct)currentPct.z='0%';
+   const nextPct=ws[XLSX.utils.encode_cell({r:17+q,c:1})];if(nextPct)nextPct.z='0%';
+   const levelsSheet=[["ESCALA DE COMISIONES UTILIZADA"],["VENTAS DESDE","PORCENTAJE"],...levels.map(x=>[x[0],x[1]/100])];
+   const wsLevels=XLSX.utils.aoa_to_sheet(levelsSheet);wsLevels["!cols"]=[{wch:18},{wch:18}];
+   for(let i=2;i<levelsSheet.length;i++){const cell=wsLevels[XLSX.utils.encode_cell({r:i,c:1})];if(cell)cell.z='0%';}
+   XLSX.utils.book_append_sheet(wb,ws,"Detalle");
+   XLSX.utils.book_append_sheet(wb,wsLevels,"Escala de comisiones");
+   const stamp=new Date().toISOString().slice(0,10);XLSX.writeFile(wb,`WIN_Comisiones_${stamp}.xlsx`);
 }
-
 document.getElementById("exportExcel").onclick=exportExcel;
 
 document.getElementById("addTop").onclick=add;
